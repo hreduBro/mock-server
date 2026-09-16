@@ -1,0 +1,168 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id                     String    @id @default(uuid())
+  numericId              String    @unique // 4-digit ID, e.g. "1972"
+  name                   String
+  slug                   String    @unique
+  domain                 String    // e.g. "learn.brac.net" or comma-separated domains
+  websiteUrl             String?
+  organizationEmail      String?
+  description            String?
+  plan                   String    @default("Enterprise") // Starter, Pro, Enterprise
+  status                 String    @default("Active")     // Active, In-Progress, Suspended, Trial
+  timezone               String    @default("Asia/Dhaka")
+  renewalDate            DateTime?
+  suspendedAt            DateTime?
+  suspensionReason       String?
+
+  // Address
+  addressLine1           String?
+  addressLine2           String?
+  division               String?
+  district               String?
+  postalCode             String?
+
+  // Primary Admin Contact
+  adminName              String?
+  contactNumber          String?
+  contactEmail           String?
+
+  // Resource Allocation
+  databaseSizeGb         Float     @default(500)
+  fileStorageGb          Float     @default(1000)
+  usageAlertThresholdPct Float     @default(85)
+  dataSharingMode        String    @default("Yes – Shared") // "Yes – Shared", "No – Segregated", "Custom"
+  customBatchesJson      String?   // JSON string of custom batches
+
+  // Logo Asset Info
+  logoFileName           String?
+  logoUrl                String?
+  logoMime               String?
+  logoSizeBytes          Int?
+
+  // Operational Stats
+  seatLimit              Int       @default(10000)
+  seatsUsed              Int       @default(0)
+  totalLmsInstances      Int       @default(0)
+  totalCourses           Int       @default(0)
+  totalLearners          Int       @default(0)
+  completionRate         Float     @default(0.0)
+  complianceRate         Float     @default(0.0)
+  storageUsedGb          Float     @default(0.0)
+  storageLimitGb         Float     @default(1000)
+
+  // Branding & SSO (for /api/config & theming)
+  primaryColor           String    @default("#1E40AF")
+  accentColor            String    @default("#3B82F6")
+  tagline                String    @default("Empowering Future Learners")
+  bannerUrl              String    @default("https://images.unsplash.com/photo-1523240795612-9a054b0db644")
+  faviconUrl             String?
+  customCssEnabled       Boolean   @default(false)
+  themePreset            String?   @default("solid") // 'solid' | 'glassmorphism' | 'neumorphic'
+  ssoProvider            String    @default("None")  // 'SAML 2.0' | 'Okta' | 'Azure AD' | 'Google Workspace' | 'None'
+  realm                  String    @unique
+  isDefault              Boolean   @default(false)
+
+  // Relations
+  lmsInstances           LmsInstance[]
+  users                  OrgUser[]
+  auditLogs              AuditLog[]
+  dashboardLayout        DashboardLayout?
+
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+}
+
+model OrganizationDraft {
+  id                String   @id // e.g. 4-digit ID like "7821"
+  numericId         String?
+  status            String   @default("In-Progress")
+  isDraft           Boolean  @default(true)
+  lastCompletedStep String   @default("basic-info") // "basic-info" | "resources" | "admin" | "preview"
+  basicInfoJson     String?  // JSON string
+  resourcesJson     String?  // JSON string
+  adminJson         String?  // JSON string
+  previewJson       String?  // JSON string
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model LmsInstance {
+  id                 String       @id @default(uuid())
+  orgId              String
+  organization       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name               String
+  code               String       @unique
+  domain             String
+  status             String       @default("Active") // Active, Inactive, Maintenance
+  allocatedDbGb      Float        @default(100)
+  allocatedStorageGb Float        @default(250)
+  learnerCount       Int          @default(0)
+  courseCount        Int          @default(0)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+}
+
+model OrgUser {
+  id            String       @id @default(uuid())
+  orgId         String
+  organization  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name          String
+  email         String
+  role          String       @default("tenant_admin") // tenant_admin, lms_admin, instructor, learner
+  status        String       @default("Active")       // Active, Invited, Suspended
+  contactNumber String?
+  avatarUrl     String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@unique([orgId, email])
+}
+
+model AuditLog {
+  id           String       @id @default(uuid())
+  orgId        String
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  action       String
+  details      String
+  user         String
+  type         String       @default("success") // success, warning, info, error
+  timestamp    DateTime     @default(now())
+}
+
+model DashboardLayout {
+  id           String       @id @default(uuid())
+  orgId        String       @unique
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  version      Int          @default(1)
+  publishedAt  DateTime     @default(now())
+  publishedBy  String       @default("System Administrator")
+  lastEditedAt DateTime     @default(now())
+  widgetsJson  String       // JSON array of widgets
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model PlatformCapacity {
+  id          String   @id @default("global-capacity")
+  dbTotalGb   Float    @default(10000)
+  fileTotalGb Float    @default(50000)
+  updatedAt   DateTime @updatedAt
+}
+
+model LoginBrandingSetting {
+  id              String   @id @default("default")
+  liveConfigJson  String
+  draftConfigJson String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
