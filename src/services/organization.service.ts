@@ -598,7 +598,7 @@ export class OrganizationService {
     ssoProvider: 'Azure AD',
     realm: 'two-lms',
     layout: {
-      navigationMode: 'top-menu',
+      navigationMode: 'sidebar',
       headerDensity: 'comfortable',
       showBreadcrumbs: true,
       stickyHeader: true,
@@ -622,7 +622,7 @@ export class OrganizationService {
     realm: 'three-lms',
     layout: {
       navigationMode: 'compact-rail',
-      headerDensity: 'compact',
+      headerDensity: 'comfortable',
       showBreadcrumbs: true,
       stickyHeader: true,
       contentWidth: 'fluid',
