@@ -621,7 +621,7 @@ export class OrganizationService {
     ssoProvider: 'Okta',
     realm: 'three-lms',
     layout: {
-      navigationMode: 'sidebar',
+      navigationMode: 'compact-rail',
       headerDensity: 'compact',
       showBreadcrumbs: true,
       stickyHeader: true,
